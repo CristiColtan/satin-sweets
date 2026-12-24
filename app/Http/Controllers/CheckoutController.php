@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\AddressRequest;
 use App\Models\Addon;
 use App\Models\Coupon;
 use App\Models\Order;
@@ -10,6 +11,7 @@ use App\Models\OrderItem;
 use App\Models\OrderItemAddon;
 use App\Models\OrderStatusLog;
 use App\Models\Product;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -85,15 +87,10 @@ class CheckoutController extends Controller
             'invoice_details.address.address' => [Rule::requiredIf(fn() => $request->boolean('needs_invoice')), 'string', 'max:255'],
 
             'shipping' => ['required', 'array'],
-            'shipping.email' => ['required', 'email', 'max:255'],
-            'shipping.first_name' => ['required', 'string', 'max:255'],
-            'shipping.last_name' => ['required', 'string', 'max:255'],
-            'shipping.phone_number' => ['required', 'string', 'max:20'],
-            'shipping.state' => ['required', 'string', 'max:45'],
-            'shipping.city' => ['required', 'string', 'max:45'],
-            'shipping.zipcode' => ['required', 'string', 'max:20'],
-            'shipping.address' => ['required', 'string', 'max:45'],
-        ]);
+            ...AddressRequest::addressRules('shipping.'),
+
+            'save_address' => ['sometimes', 'boolean'],
+        ], AddressRequest::addressMessages('shipping.'));
 
         if (!$request->boolean('needs_invoice')) {
             $data['invoice_details'] = null;
@@ -196,12 +193,35 @@ class CheckoutController extends Controller
 
             $order->update(['order_number' => $order_number]);
 
+            $addressSaved = ($data['save_address'] ?? false) && $this->saveAddress($user, $data['shipping']);
+
             return response()->json([
                 'message' => 'Comanda a fost creată cu succes.',
                 'order_id' => $order->id,
                 'order_number' => $order_number,
+                'address_saved' => $addressSaved,
             ], 201);
         });
+    }
+
+    protected function saveAddress(User $user, array $shipping): bool
+    {
+        $customer = $user->customer;
+
+        // fără client nu putem salva adresa, dar comanda rămâne validă
+        if (!$customer) {
+            return false;
+        }
+
+        $address = collect($shipping)->only([
+            'email', 'first_name', 'last_name', 'phone_number', 'state', 'city', 'zipcode', 'address',
+        ])->all();
+
+        if (!$customer->addresses()->shipping()->where($address)->exists()) {
+            $customer->saveShippingAddress($address);
+        }
+
+        return true;
     }
 
     protected function createAddonsForOrderItem(OrderItem $orderItem, Product $product, array $addons): float

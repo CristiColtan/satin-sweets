@@ -26,7 +26,11 @@ class CustomerAddress extends Model
         'city',
         'state',
         'zipcode',
+
+        'is_default',
     ];
+
+    protected $casts = ['is_default' => 'boolean'];
 
     protected $attributes = ['type' => self::TYPE_SHIPPING];
 
@@ -37,7 +41,7 @@ class CustomerAddress extends Model
 
     public function customer()
     {
-        return $this->belongsTo(Customer::class, 'customer_id', 'id');
+        return $this->belongsTo(Customer::class, 'customer_id', 'user_id');
     }
 
     public function country()

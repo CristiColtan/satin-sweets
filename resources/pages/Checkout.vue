@@ -27,7 +27,136 @@
                                         </p>
                                     </div>
 
-                                    <div class="flex flex-col gap-3">
+                                    <!-- adrese salvate -->
+                                    <div
+                                        v-if="savedAddresses.length"
+                                        class="mb-3 flex flex-col gap-3"
+                                    >
+                                        <label
+                                            v-for="address in savedAddresses"
+                                            :key="address.id"
+                                            :class="
+                                                address.id === selectedAddressId
+                                                    ? 'border-rosegold-500 bg-white/60'
+                                                    : 'border-gray-300'
+                                            "
+                                            class="focus-within:ring-rosegold-300 flex cursor-pointer items-center gap-3 rounded-lg border p-4 transition-colors focus-within:ring-2 hover:bg-gray-100"
+                                        >
+                                            <input
+                                                :checked="
+                                                    address.id ===
+                                                    selectedAddressId
+                                                "
+                                                class="peer sr-only"
+                                                name="saved_address"
+                                                type="radio"
+                                                @change="selectAddress(address)"
+                                            />
+
+                                            <!-- radio custom -->
+                                            <span
+                                                :class="
+                                                    address.id ===
+                                                    selectedAddressId
+                                                        ? 'border-rosegold-500'
+                                                        : 'border-rosegold-300'
+                                                "
+                                                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors"
+                                            >
+                                                <span
+                                                    :class="
+                                                        address.id ===
+                                                        selectedAddressId
+                                                            ? 'bg-rosegold-500'
+                                                            : 'bg-transparent'
+                                                    "
+                                                    class="h-2.5 w-2.5 rounded-full transition"
+                                                ></span>
+                                            </span>
+
+                                            <div class="min-w-0 flex-1">
+                                                <p
+                                                    class="font-serif text-base font-medium break-words text-gray-900 sm:text-lg"
+                                                >
+                                                    {{ address.last_name }}
+                                                    {{ address.first_name }}
+                                                </p>
+                                                <p
+                                                    class="text-sm break-words text-gray-500 sm:text-base"
+                                                >
+                                                    {{ address.address }},
+                                                    {{ address.city }},
+                                                    {{ address.state }},
+                                                    {{ address.zipcode }}
+                                                </p>
+                                                <p
+                                                    class="text-sm text-gray-500 sm:text-base"
+                                                >
+                                                    {{
+                                                        formatPhone(
+                                                            address.phone_number,
+                                                        )
+                                                    }}
+                                                </p>
+                                            </div>
+
+                                            <span
+                                                v-if="address.is_default"
+                                                class="rounded-full border border-gray-300 px-2 py-1 font-serif text-xs font-medium text-gray-600 sm:text-sm"
+                                            >
+                                                Implicită
+                                            </span>
+                                        </label>
+                                        <label
+                                            :class="
+                                                null === selectedAddressId
+                                                    ? 'border-rosegold-500 bg-white/60'
+                                                    : 'border-gray-300'
+                                            "
+                                            class="focus-within:ring-rosegold-300 flex cursor-pointer items-center gap-3 rounded-lg border p-4 transition-colors focus-within:ring-2 hover:bg-gray-100"
+                                        >
+                                            <input
+                                                :checked="
+                                                    null === selectedAddressId
+                                                "
+                                                class="peer sr-only"
+                                                name="saved_address"
+                                                type="radio"
+                                                @change="selectAddress(null)"
+                                            />
+
+                                            <!-- radio custom -->
+                                            <span
+                                                :class="
+                                                    null === selectedAddressId
+                                                        ? 'border-rosegold-500'
+                                                        : 'border-rosegold-300'
+                                                "
+                                                class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors"
+                                            >
+                                                <span
+                                                    :class="
+                                                        null ===
+                                                        selectedAddressId
+                                                            ? 'bg-rosegold-500'
+                                                            : 'bg-transparent'
+                                                    "
+                                                    class="h-2.5 w-2.5 rounded-full transition"
+                                                ></span>
+                                            </span>
+
+                                            <p
+                                                class="font-serif text-base font-medium text-gray-900 sm:text-lg"
+                                            >
+                                                Adresă nouă
+                                            </p>
+                                        </label>
+                                    </div>
+
+                                    <div
+                                        v-if="selectedAddressId === null"
+                                        class="flex flex-col gap-3"
+                                    >
                                         <!-- email -->
                                         <div class="">
                                             <p class="mb-1 font-serif text-lg">
@@ -302,6 +431,22 @@
                                                     {{ formErrors.address }}
                                                 </p>
                                             </div>
+                                        </div>
+
+                                        <div class="flex items-center gap-2">
+                                            <input
+                                                id="save_address"
+                                                v-model="saveAddress"
+                                                class="text-rosegold-700 focus:ring-rosegold-500 h-5 w-5 rounded border-gray-300"
+                                                name="save_address"
+                                                type="checkbox"
+                                            />
+                                            <label
+                                                class="font-serif text-lg"
+                                                for="save_address"
+                                                >Salvează adresa în contul
+                                                meu</label
+                                            >
                                         </div>
                                     </div>
                                 </div>
@@ -981,21 +1126,24 @@
 
 <script setup>
 import CheckoutSteps from '../components/core/checkout-page/CheckoutSteps.vue'
-import { useRouter } from 'vue-router'
-import { useAppStore } from '../store/index.js'
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useFieldErrors } from '../utils/useFieldErrors.js'
+import {useRouter} from 'vue-router'
+import {useAppStore} from '../store/index.js'
+import {computed, onMounted, reactive, ref} from 'vue'
+import {useFieldErrors} from '../utils/useFieldErrors.js'
 import axiosClient from '../js/axios.js'
-import { Building2, CreditCard, X } from 'lucide-vue-next'
+import {Building2, CreditCard, X} from 'lucide-vue-next'
 import MyCalendar from '../components/core/checkout-page/MyCalendar.vue'
 import ErrorAlert from '../components/core/ErrorAlert.vue'
+import {useToast} from '../utils/myToast.js'
+import {formatPhone} from '../utils/utils.js'
 
 const router = useRouter()
 const store = useAppStore()
+const { showToast } = useToast()
 
 const cartItemsCount = computed(() => store.cartCount)
 const cartTotal = computed(() => store.cartTotal)
-const transport = computed(() => (cartTotal.value > 300 ? 0 : 25))
+const transport = computed(() => (cartTotal.value >= 300 ? 0 : 25))
 const discount = computed(() => store.discount)
 
 const total = computed(() => cartTotal.value + transport.value - discount.value)
@@ -1076,6 +1224,40 @@ const requiredInvoiceFields = [
     'inv_zip_code',
 ]
 
+/* -------------- adrese salvate --------------- */
+const savedAddresses = ref([])
+const selectedAddressId = ref(null) // null = adresă nouă
+const saveAddress = ref(false)
+
+function selectAddress(address) {
+    selectedAddressId.value = address?.id ?? null
+    requiredFields.forEach(
+        (field) => (formData[field] = address?.[field] ?? ''),
+    )
+    saveAddress.value = false
+    formErrors.value = {}
+    generalError.value = null
+}
+
+async function fetchAddresses() {
+    try {
+        const { data } = await axiosClient.get('/addresses')
+        savedAddresses.value = data
+
+        // nu suprascriem ce a apucat clientul să completeze
+        const isUntouched = requiredFields.every((field) => !formData[field])
+        const defaultAddress = data.find((address) => address.is_default)
+        if (isUntouched && defaultAddress) selectAddress(defaultAddress)
+    } catch (err) {
+        // adresa poate fi completată manual
+        console.log(err)
+    }
+}
+
+onMounted(() => {
+    fetchAddresses()
+})
+
 const isFormValid = computed(() =>
     requiredFields.every(
         (field) => formData[field] && formData[field].toString().trim() !== '',
@@ -1093,6 +1275,25 @@ const isInvoiceFormValid = computed(() => {
 })
 
 const delieveryDate = ref(null)
+
+// backendul trimite „shipping.address”, iar formularul folosește „address”
+function showCheckoutErrors() {
+    const errors = Object.entries(formErrors.value)
+    if (!errors.length) return
+
+    errors.forEach(([key, message]) => {
+        if (key.startsWith('shipping.')) {
+            formErrors.value[key.replace('shipping.', '')] = message
+        }
+    })
+
+    const hasVisibleField =
+        selectedAddressId.value === null &&
+        errors.every(([key]) => key.startsWith('shipping.'))
+    generalError.value = hasVisibleField
+        ? 'Verifică datele marcate la adresa de livrare.'
+        : errors[0][1]
+}
 
 async function submitOrder() {
     loading.value = true
@@ -1151,6 +1352,7 @@ async function submitOrder() {
         needs_invoice: needsInvoice.value,
         invoice_details,
         shipping: formData,
+        save_address: selectedAddressId.value === null && saveAddress.value,
     }
 
     try {
@@ -1161,8 +1363,16 @@ async function submitOrder() {
             query: { orderNumber: res.data.order_number },
         })
         store.clearCart()
+
+        if (payload.save_address && !res.data.address_saved) {
+            showToast(
+                'Adresa nu a fost salvată. Completează-ți telefonul în profil.',
+                'error',
+            )
+        }
     } catch (err) {
         handleApiError(err)
+        showCheckoutErrors()
     } finally {
         loading.value = false
     }

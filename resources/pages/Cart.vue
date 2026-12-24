@@ -432,10 +432,10 @@
 </template>
 
 <script setup>
-import { useRouter } from 'vue-router'
-import { computed, ref, watch } from 'vue'
-import { useToast } from '../utils/myToast.js'
-import { useAppStore } from '../store/index.js'
+import {useRouter} from 'vue-router'
+import {computed, ref, watch} from 'vue'
+import {useToast} from '../utils/myToast.js'
+import {useAppStore} from '../store/index.js'
 import {
     ChevronLeft,
     ImageIcon,
@@ -460,7 +460,7 @@ const couponError = ref(null)
 
 const cartItemsCount = computed(() => store.cartCount)
 const cartTotal = computed(() => store.cartTotal)
-const transport = computed(() => (cartTotal.value > 300 ? 0 : 25))
+const transport = computed(() => (cartTotal.value >= 300 ? 0 : 25))
 const discount = computed(() => store.discount)
 
 const total = computed(() => cartTotal.value + transport.value - discount.value)

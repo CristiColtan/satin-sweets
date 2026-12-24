@@ -102,7 +102,7 @@ class AuthController extends Controller
 
             $customerData = Arr::only($validated, ['phone_number']);
             if (!empty($customerData)) {
-                $customer = $user->customer()->firstOrCreate(['user_id' => $user->id]);
+                $customer = $user->customer()->firstOrNew([], ['status' => 'active']);
                 $customer->fill($customerData)->save();
             }
         });

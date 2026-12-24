@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AddonController;
+use App\Http\Controllers\AddressController;
 use App\Http\Controllers\api\ProductController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
@@ -62,6 +63,8 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::get('/favorites', [FavoriteController::class, 'index']);
     Route::post('/favorites/{product}', [FavoriteController::class, 'store']);
     Route::delete('/favorites/{product}', [FavoriteController::class, 'destroy']);
+
+    Route::apiResource('addresses', AddressController::class)->except(['show']);
 
     Route::post('/checkout', [CheckoutController::class, 'store']);
 
