@@ -80,6 +80,11 @@ export const routes = [
                 name: 'app.buchete-de-flori',
                 component: BucheteDeFlori,
             },
+            {
+                path: 'categorie/:slug',
+                name: 'app.category',
+                component: BucheteDeFlori,
+            },
             // ascuns până avem tablouri în magazin
             // {
             //     path: 'tablouri-personalizate',

@@ -42,18 +42,6 @@ async function fetchCartoons(cartoons) {
     }
 }
 
-async function fetchCategories(categories) {
-    generalError.value = null
-    let cats
-
-    try {
-        cats = await axiosClient.get(`/categories/children/1`)
-        categories.value = cats.data
-    } catch (err) {
-        console.log('Eroare fetch categories: ', err)
-        handleApiError(err)
-    }
-}
 async function fetchBouquetsCategory(bouquets, category_id, top_category_id) {
     generalError.value = null
     let buq
@@ -79,12 +67,10 @@ onMounted(() => {
     fetchBouquetsCategory(bouquets, null, 1)
     fetchBouquetsCategory(bouquets_valentines, 7, null)
     fetchBouquetsCategory(bouquets_mom, 5, null)
-    fetchCategories(categories)
 })
 
 const cartoons = ref([])
 const bouquets = ref([])
-const categories = ref([])
 const bouquets_valentines = ref([])
 const bouquets_mom = ref([])
 </script>
@@ -113,7 +99,7 @@ const bouquets_mom = ref([])
         >
             <div class="mx-auto max-w-11/12 sm:max-w-10/12">
                 <ProductSectionType2
-                    :categories="categories"
+                    :categories="store.visibleCategories"
                     :has-tablouri="false"
                     :products="bouquets"
                     background=""

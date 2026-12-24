@@ -82,25 +82,6 @@ const links_t_footer = [
     },
 ]
 
-const links_b_footer = [
-    {
-        name: 'Pentru mama',
-        link: '/categorie/pentru-mama',
-    },
-    {
-        name: "Valentine's Day",
-        link: '/categorie/valentines-day',
-    },
-    {
-        name: '8 Martie',
-        link: '/categorie/8-martie',
-    },
-    {
-        name: 'Pentru bunica',
-        link: '/categorie/pentru-bunica',
-    },
-]
-
 const contact_footer = [
     {
         icon: BriefcaseBusiness,
@@ -130,6 +111,5 @@ export {
     benefits_subscribe,
     utils_footer,
     links_t_footer,
-    links_b_footer,
     contact_footer,
 }

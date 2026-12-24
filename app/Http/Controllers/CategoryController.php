@@ -18,6 +18,11 @@ class CategoryController extends Controller
 
     public function getChildCategories(int $parentId)
     {
-        return Category::query()->select('id', 'name', 'parent_id')->where('parent_id', $parentId)->orderBy('name')->get();
+        return Category::query()
+            ->select('id', 'name', 'parent_id')
+            ->withCount(['products' => fn($q) => $q->published()])
+            ->where('parent_id', $parentId)
+            ->orderBy('name')
+            ->get();
     }
 }

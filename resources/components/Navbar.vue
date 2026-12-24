@@ -107,21 +107,30 @@
                     </div>
                 </div>
             </div>
-            <DisclosurePanel class="sm:hidden">
+            <DisclosurePanel v-slot="{ close }" class="sm:hidden">
                 <div class="flex flex-col space-y-3 px-4 pt-2 pb-3">
-                    <RouterLink
-                        v-for="item in navigation"
-                        :key="item.name"
-                        :class="[
-                            isActive(item)
-                                ? 'border-b-1 text-white'
-                                : 'text-white hover:border-b-1',
-                            'cursor-pointer border-white font-sans text-lg',
-                        ]"
-                        :href="item.href"
-                        :to="item.to"
-                        >{{ item.name }}</RouterLink
-                    >
+                    <template v-for="item in navigation" :key="item.name">
+                        <RouterLink
+                            :class="[
+                                isActive(item)
+                                    ? 'border-b-1 text-white'
+                                    : 'text-white hover:border-b-1',
+                                'cursor-pointer border-white font-sans text-lg',
+                            ]"
+                            :to="item.to"
+                            @click="close()"
+                            >{{ item.name }}</RouterLink
+                        >
+                        <RouterLink
+                            v-for="link in item.links?.slice(1)"
+                            :key="link.to"
+                            :class="{ underline: route.path === link.to }"
+                            :to="link.to"
+                            class="pl-4 font-sans text-lg text-white"
+                            @click="close()"
+                            >{{ link.name }}</RouterLink
+                        >
+                    </template>
                 </div>
             </DisclosurePanel>
         </Disclosure>
@@ -133,18 +142,70 @@
                 <div class="relative flex h-14 items-center justify-between">
                     <div class="hidden sm:ml-6 sm:block">
                         <div class="flex -translate-y-0.5 space-x-4">
-                            <RouterLink
+                            <template
                                 v-for="item in navigation"
                                 :key="item.name"
-                                :class="[
-                                    isActive(item)
-                                        ? 'border-b-1 text-white'
-                                        : 'text-white hover:border-b-1',
-                                    'border-white font-sans text-lg',
-                                ]"
-                                :to="item.to"
-                                >{{ item.name }}</RouterLink
                             >
+                                <Menu
+                                    v-if="item.links"
+                                    v-slot="{ open: menuOpen, close }"
+                                    as="div"
+                                    class="relative"
+                                >
+                                    <MenuButton
+                                        :class="[
+                                            isActive(item)
+                                                ? 'border-b-1'
+                                                : 'hover:border-b-1',
+                                            'flex items-center gap-1 border-white font-sans text-lg text-white',
+                                        ]"
+                                    >
+                                        {{ item.name }}
+                                        <ChevronDownIcon
+                                            :class="{ 'rotate-180': menuOpen }"
+                                            aria-hidden="true"
+                                            class="size-5 transition-transform"
+                                        />
+                                    </MenuButton>
+                                    <MenuItems
+                                        class="absolute left-0 z-10 mt-2 w-56 overflow-hidden rounded-lg border border-gray-200 bg-white py-1 shadow-lg focus:outline-none"
+                                    >
+                                        <!-- linkul oprește evenimentul, deci închidem noi meniul -->
+                                        <div @click="close()">
+                                            <MenuItem
+                                                v-for="link in item.links"
+                                                :key="link.to"
+                                                v-slot="{ active }"
+                                            >
+                                                <RouterLink
+                                                    :class="[
+                                                        active
+                                                            ? 'bg-rosegold-100'
+                                                            : '',
+                                                        route.path === link.to
+                                                            ? 'text-rosegold-900 font-semibold'
+                                                            : 'text-gray-800',
+                                                        'block px-4 py-2 font-serif text-lg',
+                                                    ]"
+                                                    :to="link.to"
+                                                    >{{ link.name }}</RouterLink
+                                                >
+                                            </MenuItem>
+                                        </div>
+                                    </MenuItems>
+                                </Menu>
+                                <RouterLink
+                                    v-else
+                                    :class="[
+                                        isActive(item)
+                                            ? 'border-b-1 text-white'
+                                            : 'text-white hover:border-b-1',
+                                        'border-white font-sans text-lg',
+                                    ]"
+                                    :to="item.to"
+                                    >{{ item.name }}</RouterLink
+                                >
+                            </template>
                         </div>
                     </div>
                 </div>
@@ -158,10 +219,11 @@
 </template>
 
 <script setup>
-import {Disclosure, DisclosureButton, DisclosurePanel} from '@headlessui/vue'
+import {Disclosure, DisclosureButton, DisclosurePanel, Menu, MenuButton, MenuItem, MenuItems,} from '@headlessui/vue'
 import {RouterLink, useRoute, useRouter} from 'vue-router'
 import {
     Bars3Icon,
+    ChevronDownIcon,
     HeartIcon,
     ShoppingBagIcon,
     UserIcon,
@@ -171,23 +233,31 @@ import {
 
 import logo from '@/assets/logo4.png'
 import {useAppStore} from '../store/index.js'
+import {slugify} from '../utils/utils.js'
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 
 const route = useRoute()
 const router = useRouter()
 const store = useAppStore()
 
-const navigation = [
+const navigation = computed(() => [
     {
         name: 'Buchete de flori',
         to: { name: 'app.buchete-de-flori' },
+        links: [
+            { name: 'Toate buchetele', to: '/buchete-de-flori' },
+            ...store.visibleCategories.map((c) => ({
+                name: c.name,
+                to: `/categorie/${slugify(c.name)}`,
+            })),
+        ],
     },
     // ascuns până avem tablouri în magazin
     // {
     //     name: 'Tablouri personalizate',
     //     to: { name: 'app.tablouri-personalizate' },
     // },
-]
+])
 
 const favoritesCount = computed(() => store.favoritesCount)
 const cartItemsCount = computed(() => store.cartCount)
@@ -210,7 +280,9 @@ function redirectCart() {
 async function handleProfile() {
     await router.push({ name: 'profile.data' })
 }
-const isActive = (item) => route.name === item.to?.name
+const isActive = (item) =>
+    route.name === item.to?.name ||
+    item.links?.some((link) => link.to === route.path)
 
 const isVisible = ref(true)
 const lastScrollY = ref(window.scrollY || 0)
@@ -232,6 +304,7 @@ function handleScroll() {
 }
 
 onMounted(() => {
+    store.fetchBouquetCategories().catch((err) => console.log(err))
     window.addEventListener('scroll', handleScroll, { passive: true })
 })
 

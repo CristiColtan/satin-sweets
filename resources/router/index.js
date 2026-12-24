@@ -1,10 +1,21 @@
-import { createRouter, createWebHistory } from 'vue-router'
-import { routes } from './routes'
-import { useAppStore } from '../store/index.js'
+import {createRouter, createWebHistory} from 'vue-router'
+import {routes} from './routes'
+import {useAppStore} from '../store/index.js'
 
 export const router = createRouter({
     history: createWebHistory(),
     routes,
+    scrollBehavior(to, from, savedPosition) {
+        if (savedPosition) return savedPosition
+
+        // la sortare și între secțiunile din profil rămânem pe loc
+        const isProfile = (r) => String(r.name ?? '').startsWith('profile.')
+        if (to.path === from.path || (isProfile(to) && isProfile(from))) {
+            return false
+        }
+
+        return { top: 0 }
+    },
 })
 
 {

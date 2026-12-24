@@ -63,7 +63,13 @@ class ProductController extends Controller
             $query = Product::query()
                 ->when($onlyPublished, fn($q) => $q->published())
                 ->with(['media', 'categories'])
-                ->orderBy($sortField, $sortDirection);
+                ->when(
+                    $sortField === 'final_price',
+                    // prețul plătit de client, cu reducerea aplicată
+                    fn($q) => $q->orderBy(DB::raw('COALESCE(discounted_price, price)'), $sortDirection),
+                    fn($q) => $q->orderBy($sortField, $sortDirection)
+                )
+                ->orderBy('id', 'desc');
 
             if ($categoryId) {
                 $query->whereHas('categories', function ($q) use ($categoryId) {

@@ -14,6 +14,7 @@ export default () => ({
         t_small_accessories: createTableState(),
         t_big_accessories: createTableState(),
     },
+    bouquetCategories: [],
     favorites: {
         loading: false,
         ids: [],

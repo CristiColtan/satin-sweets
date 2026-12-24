@@ -43,7 +43,7 @@
                         Buchete de flori
                     </p>
                     <RouterLink
-                        v-for="(link, i) in links_b_footer"
+                        v-for="(link, i) in bouquetLinks"
                         :key="i"
                         :to="link.link"
                         class="mt-1 block"
@@ -191,7 +191,7 @@
                     <Transition name="accordion">
                         <div v-if="mobileOpen.buchete" class="overflow-hidden">
                             <RouterLink
-                                v-for="(link, i) in links_b_footer"
+                                v-for="(link, i) in bouquetLinks"
                                 v-if="mobileOpen.buchete"
                                 :key="i"
                                 :to="link.link"
@@ -398,12 +398,23 @@
 </template>
 
 <script setup>
-import {benefits, contact_footer, links_b_footer, utils_footer,} from '../utils/imports.js'
+import {benefits, contact_footer, utils_footer} from '../utils/imports.js'
 import MyIcon from './core/MyIcon.vue'
 import ANPC from '../assets/ANPC.png'
 import ANPC_EU from '../assets/ANPC2.webp'
-import {reactive} from 'vue'
+import {computed, reactive} from 'vue'
+import {useAppStore} from '../store/index.js'
+import {slugify} from '../utils/utils.js'
 import {ChevronDown, ChevronUp} from 'lucide-vue-next'
+
+const store = useAppStore()
+const bouquetLinks = computed(() => [
+    { name: 'Toate buchetele', link: '/buchete-de-flori' },
+    ...store.visibleCategories.map((c) => ({
+        name: c.name,
+        link: `/categorie/${slugify(c.name)}`,
+    })),
+])
 
 const mobileOpen = reactive({
     utile: false,

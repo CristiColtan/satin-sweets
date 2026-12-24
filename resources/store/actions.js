@@ -63,9 +63,30 @@ async function logout() {
         this.couponCode = null
         this.cartQuote = null
         localStorage.removeItem('token')
+
+        // categoriile nu țin de cont, rămân în meniu și după deconectare
+        const bouquetCategories = this.bouquetCategories
         this.$reset()
+        this.bouquetCategories = bouquetCategories
     }
 }
+
+// o singură cerere, folosită de meniu, subsol și pagina de buchete
+let categoriesRequest = null
+function fetchBouquetCategories() {
+    categoriesRequest ??= axiosClient
+        .get('/categories/children/1')
+        .then(({ data }) => {
+            this.bouquetCategories = data
+        })
+        .catch((err) => {
+            categoriesRequest = null
+            throw err
+        })
+
+    return categoriesRequest
+}
+
 async function submitReview(review, productId) {
     console.log('🔹 submitReview() a primit:', {
         review,
@@ -666,6 +687,8 @@ export default {
     updateProduct,
     createProduct,
     getUser,
+
+    fetchBouquetCategories,
 
     //addons
     getAddon,
