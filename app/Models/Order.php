@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 class Order extends Model
 {
@@ -119,8 +120,15 @@ class Order extends Model
 
     public function setStatus(string $status, ?int $userId = null): void
     {
-        $this->update(['status' => $status, 'updated_by' => $userId]);
-        $this->statusLogs()->create(['status' => $status]);
+        DB::transaction(function () use ($status, $userId) {
+            $this->update(['status' => $status, 'updated_by' => $userId]);
+            $this->statusLogs()->create(['status' => $status, 'created_by' => $userId]);
+        });
+    }
+
+    public function canBeCanceledByCustomer(): bool
+    {
+        return $this->status === 'pending' && !$this->is_paid;
     }
 
     public function statusLogs()

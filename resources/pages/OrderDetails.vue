@@ -188,9 +188,15 @@
                                                         step.completed,
                                                     'bg-rosegold-500 ring-rosegold-300 ring-4':
                                                         step.current,
+                                                    'bg-red-600 ring-4 ring-red-200':
+                                                        step.key ===
+                                                        'delivery_failed',
+                                                    'bg-gray-500 ring-4 ring-gray-300':
+                                                        step.key === 'canceled',
                                                     'border border-gray-400 bg-gray-300':
                                                         !step.completed &&
-                                                        !step.current,
+                                                        !step.current &&
+                                                        !step.ended,
                                                 }"
                                                 class="flex h-4 w-4 items-center justify-center rounded-full"
                                             >
@@ -217,7 +223,8 @@
                                             <p
                                                 :class="
                                                     step.completed ||
-                                                    step.current
+                                                    step.current ||
+                                                    step.ended
                                                         ? 'text-gray-900'
                                                         : 'text-gray-400'
                                                 "
@@ -227,13 +234,7 @@
                                             </p>
 
                                             <p class="text-base text-gray-500">
-                                                {{
-                                                    step.date
-                                                        ? formatDateTime(
-                                                              step.date,
-                                                          )
-                                                        : 'În așteptare'
-                                                }}
+                                                {{ timelineDate(step) }}
                                             </p>
                                         </div>
                                     </div>
@@ -637,6 +638,22 @@
                                                 />
                                             </span>
                                         </button>
+
+                                        <button
+                                            v-if="canCancel"
+                                            class="flex w-full items-center justify-center border border-red-600 px-4 py-2 transition-colors hover:bg-red-100"
+                                            style="border-radius: 10px"
+                                            @click="confirmCancelOpen = true"
+                                        >
+                                            <span
+                                                class="flex items-center gap-2 font-sans text-[16px] text-red-600 lg:text-lg"
+                                            >
+                                                <Ban
+                                                    class="mr-2 h-5 w-5 lg:h-6 lg:w-6"
+                                                />
+                                                Anulează comanda
+                                            </span>
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -687,6 +704,17 @@
                 </section>
             </div>
         </div>
+
+        <ConfirmModal
+            v-model="confirmCancelOpen"
+            :loading="canceling"
+            :message="`Comanda ${order?.order_number} va fi anulată definitiv.`"
+            cancelText="Renunță"
+            confirmText="Da, anulează"
+            loadingText="Se anulează..."
+            title="Anulezi comanda?"
+            @confirm="cancelOrder"
+        />
     </div>
 </template>
 
@@ -697,11 +725,13 @@ import {useFieldErrors} from '../utils/useFieldErrors.js'
 import axiosClient from '../js/axios.js'
 import {useAppStore} from '../store/index.js'
 import {useToast} from '../utils/myToast.js'
+import {getOrderStatusUI} from '../utils/orderStatus.js'
+import {extractApiError} from '../utils/apiError.js'
+import ConfirmModal from '../components/core/ConfirmModal.vue'
 import {
     BadgeCheck,
     Ban,
     CalendarDays,
-    CheckCircle2,
     ChevronLeft,
     ChevronRight,
     CircleCheckBig,
@@ -715,7 +745,6 @@ import {
     MapPin,
     MessageCircleQuestionMark,
     Package,
-    PackageOpen,
     Phone,
     RibbonIcon,
     Send,
@@ -723,7 +752,6 @@ import {
     SirenIcon,
     SparklesIcon,
     Truck,
-    XCircle,
 } from 'lucide-vue-next'
 import {formatDate, formatDateTime, formatPhone, money,} from '../utils/utils.js'
 
@@ -777,7 +805,14 @@ const paymentStatusConfig = {
     },
 }
 
-const paymentStatus = computed(() => order.value?.payment_status)
+const paymentStatus = computed(() => {
+    const status = order.value?.payment_status
+    // o comandă anulată înainte de plată nu mai așteaptă nicio plată
+    if (order.value?.status === 'canceled' && status === 'pending') {
+        return 'canceled'
+    }
+    return status
+})
 
 const paymentStatusUI = computed(() => {
     return (
@@ -797,76 +832,59 @@ const steps = [
     { key: 'delivered', label: 'Livrată' },
 ]
 
+// statusuri care opresc comanda înainte de livrare
+const endedStatuses = ['canceled', 'delivery_failed']
+
 const timeline = computed(() => {
     const currentKey = order.value?.status
+    const logs = order.value?.status_logs ?? []
+    const dateFor = (key) =>
+        logs.findLast((log) => log.status === key)?.created_at ?? null
+
+    if (endedStatuses.includes(currentKey)) {
+        // afișăm doar pașii parcurși, apoi statusul final
+        const reached = steps.filter(({ key }) => {
+            if (key === 'delivered') return false
+            // livrarea poate eșua doar după ce comanda a ajuns la curier
+            if (currentKey === 'delivery_failed') return true
+            return key === 'pending' || dateFor(key)
+        })
+
+        return [
+            ...reached.map((step) => ({
+                ...step,
+                completed: true,
+                current: false,
+                date: dateFor(step.key),
+            })),
+            {
+                key: currentKey,
+                label: getOrderStatusUI(currentKey).label,
+                completed: false,
+                current: false,
+                ended: true,
+                date: dateFor(currentKey),
+            },
+        ]
+    }
+
     const currentIndex = steps.findIndex((step) => step.key === currentKey)
 
-    return steps.map((step, index) => {
-        const log = order.value?.status_logs?.find((s) => s.status === step.key)
-
-        return {
-            ...step,
-            completed: currentIndex !== -1 && index < currentIndex,
-            current: currentIndex !== -1 && index === currentIndex,
-            date: log ? log.created_at : null,
-        }
-    })
+    return steps.map((step, index) => ({
+        ...step,
+        completed: currentIndex !== -1 && index < currentIndex,
+        current: currentIndex !== -1 && index === currentIndex,
+        date: dateFor(step.key),
+    }))
 })
 
-const orderStatusConfig = {
-    pending: {
-        label: 'În așteptare',
-        description: 'Comandă plasată, plata în curs',
-        icon: Clock,
-        class: 'bg-amber-100 text-amber-700 border-amber-500',
-    },
-    processing: {
-        label: 'În procesare',
-        description: 'Comandă plătită, urmează a fi prelucrată',
-        icon: CreditCard,
-        class: 'bg-blue-100 text-blue-700 border-blue-500',
-    },
-    preparing: {
-        label: 'În prelucrare',
-        description: 'Comanda este în curs de pregătire',
-        icon: PackageOpen,
-        class: 'bg-indigo-100 text-indigo-700 border-indigo-500',
-    },
-    shipped: {
-        label: 'În tranzit',
-        description: 'Comanda a fost predată curierului',
-        icon: Truck,
-        class: 'bg-purple-100 text-purple-700 border-purple-500',
-    },
-    delivered: {
-        label: 'Livrată',
-        description: 'Comanda a fost livrată cu succes',
-        icon: CheckCircle2,
-        class: 'bg-green-100 text-green-700 border-green-500',
-    },
-    delivery_failed: {
-        label: 'Livrare eșuată',
-        description: 'Comanda nu a fost ridicată de destinatar',
-        icon: XCircle,
-        class: 'bg-red-100 text-red-700 border-red-500',
-    },
-    canceled: {
-        label: 'Anulată',
-        description: 'Comanda a fost anulată de client',
-        icon: Ban,
-        class: 'bg-gray-100 text-gray-700 border-gray-400',
-    },
+function timelineDate(step) {
+    if (step.date) return formatDateTime(step.date)
+    // un pas deja parcurs, dar fără istoric, nu mai este în așteptare
+    return step.completed || step.ended ? '—' : 'În așteptare'
 }
 
-const orderStatusUI = computed(() => {
-    return (
-        orderStatusConfig[order.value?.status] ?? {
-            label: '-',
-            icon: null,
-            class: 'bg-gray-100 text-gray-700 border-gray-400',
-        }
-    )
-})
+const orderStatusUI = computed(() => getOrderStatusUI(order.value?.status))
 
 async function fetchOrder(orderId) {
     generalError.value = null
@@ -890,6 +908,33 @@ onMounted(async () => {
         await router.push({ name: 'app.home' })
     }
 })
+
+const confirmCancelOpen = ref(false)
+const canceling = ref(false)
+
+const canCancel = computed(
+    () => order.value?.status === 'pending' && !order.value?.is_paid,
+)
+
+async function cancelOrder() {
+    if (canceling.value) return
+    canceling.value = true
+
+    try {
+        const { data } = await axiosClient.post(
+            `/orders/${order.value.id}/cancel`,
+        )
+        order.value = data
+        showToast('Comanda a fost anulată.')
+    } catch (err) {
+        showToast(extractApiError(err).message, 'error')
+        // comanda s-a schimbat între timp, deci afișăm starea actuală
+        if (err?.response?.status === 409) await fetchOrder(order.value.id)
+    } finally {
+        canceling.value = false
+        confirmCancelOpen.value = false
+    }
+}
 
 function redirectHome() {
     router.push({ name: 'app.home' })

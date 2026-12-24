@@ -39,6 +39,7 @@
                         >
                             <Spinner
                                 v-if="loading"
+                                :text="loadingText"
                                 class="absolute top-0 right-0 bottom-0 left-0 flex items-center justify-center bg-white"
                             ></Spinner>
                             <header
@@ -87,7 +88,9 @@
                                             >{{ confirmText }}</span
                                         >
                                         <span v-else class="text-lg font-medium"
-                                            >Se șterge...</span
+                                            >{{
+                                                loadingText || 'Se șterge...'
+                                            }}</span
                                         >
                                     </button>
                                 </div>
@@ -101,17 +104,11 @@
 </template>
 
 <script setup>
-import {
-    Dialog,
-    DialogPanel,
-    DialogTitle,
-    TransitionChild,
-    TransitionRoot,
-} from '@headlessui/vue'
+import {Dialog, DialogPanel, DialogTitle, TransitionChild, TransitionRoot,} from '@headlessui/vue'
 import Spinner from './Spinner.vue'
-import { PackageX } from 'lucide-vue-next'
+import {PackageX} from 'lucide-vue-next'
 
-import { computed } from 'vue'
+import {computed} from 'vue'
 
 const props = defineProps({
     modelValue: { type: Boolean, default: false },
@@ -120,6 +117,7 @@ const props = defineProps({
     confirmText: { type: String, default: 'Șterge' },
     cancelText: { type: String, default: 'Anulează' },
     loading: { type: Boolean, default: false },
+    loadingText: { type: String, default: undefined },
 })
 
 const emit = defineEmits(['update:modelValue', 'close', 'confirm'])
