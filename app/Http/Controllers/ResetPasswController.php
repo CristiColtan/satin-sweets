@@ -16,14 +16,12 @@ class ResetPasswController extends Controller
     {
         $request->validate(['email' => ['required', 'email'],]);
 
-        $status = Password::sendResetLink($request->only('email'));
-        if ($status === Password::RESET_LINK_SENT) {
-            return response()->json(['message' => 'Reset link sent successfully']);
-        }
+        Password::sendResetLink($request->only('email'));
 
+        // același răspuns și când contul nu există, ca să nu se poată afla cine are cont
         return response()->json([
-            'message' => __($status),
-        ], 422);
+            'message' => 'Dacă există un cont cu acest email, vei primi un link de resetare a parolei.',
+        ]);
     }
 
     public function changePassword(Request $request)
@@ -77,7 +75,7 @@ class ResetPasswController extends Controller
         }
 
         return response()->json([
-            'message' => __($status),
+            'message' => 'Linkul de resetare nu mai este valabil. Cere unul nou din „Recuperează parola”.',
         ], 422);
     }
 }

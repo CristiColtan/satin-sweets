@@ -31,11 +31,16 @@ class OrderConfirmation extends Mailable implements ShouldQueue
         // produsul poate fi șters între timp, dar rămâne în comandă
         $this->order->load(['details', 'items.addons', 'items.product' => fn($query) => $query->withTrashed()]);
 
+        $details = $this->order->details;
+
         return new Content(
             view: 'emails.order-confirmation',
             text: 'emails.order-confirmation-text',
             with: [
-                'details' => $this->order->details,
+                'details' => $details,
+                'recipient' => "{$details->last_name} {$details->first_name}, {$details->phone_number}",
+                'company' => ($details->invoice_details['company_name'] ?? '') . ', CUI ' . ($details->invoice_details['cui'] ?? ''),
+                'address' => implode(', ', [$details->address, $details->city, $details->state, $details->zipcode]),
                 'deliveryDate' => $this->order->delivery_date->locale('ro')->isoFormat('dddd, D MMMM YYYY'),
                 'orderUrl' => rtrim(config('app.frontend_url'), '/') . "/orders/{$this->order->id}",
                 'money' => fn($value) => str_replace('.00', '', number_format((float)$value, 2, '.', '')) . ' RON',

@@ -21,8 +21,8 @@ Total: {{ $money($order->total_price) }}
 
 LIVRARE
 Data: {{ $deliveryDate }}
-Destinatar: {!! $details->last_name !!} {!! $details->first_name !!}, {!! $details->phone_number !!}
-Adresa: {!! $details->address !!}, {!! $details->city !!}, {!! $details->state !!}, {!! $details->zipcode !!}
+Destinatar: {!! $recipient !!}
+Adresa: {!! $address !!}
 
 Vezi detalii comandă: {!! $orderUrl !!}
 

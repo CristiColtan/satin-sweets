@@ -176,7 +176,7 @@ class CartPricingTest extends TestCase
         $order = Order::first();
         $mail = new OrderConfirmation($order);
         $mail->assertHasSubject("Am primit comanda ta #{$order->order_number}");
-        foreach (['Buchet test', '135 RON', 'Str. Test 1', "/orders/{$order->id}"] as $text) {
+        foreach (['Buchet test', '135 RON', 'Test Client, 0711111111', 'Str. Test 1, Târgu Jiu, Gorj, 210001', "/orders/{$order->id}"] as $text) {
             $mail->assertSeeInHtml($text);
             $mail->assertSeeInText($text);
         }
