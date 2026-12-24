@@ -66,6 +66,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('/checkout', [CheckoutController::class, 'store']);
 
     Route::get('/orders/{order}', [OrderController::class, 'show']);
+    Route::get('/my-orders', [OrderController::class, 'myOrders']);
 });
 {/*Route::get('/user', function (Request $request) {
     return $request->user();

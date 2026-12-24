@@ -4,16 +4,41 @@
             <div class="mx-auto max-w-11/12 sm:max-w-10/12">
                 <section class="w-full">
                     <div
-                        class="bg-rosegold-100/60 mb-3 flex flex-col items-start justify-center gap-1 rounded-xl border border-gray-300 p-4 sm:mb-6 md:gap-3 md:p-6"
+                        class="bg-rosegold-100/60 mb-3 flex flex-col gap-2 rounded-xl border border-gray-300 p-4 sm:mb-6 md:p-6"
                     >
-                        <p class="font-serif text-lg text-gray-600 md:text-xl">
-                            Numărul comenzii:
-                        </p>
-                        <p
-                            class="text-rosegold-700 font-serif text-xl font-bold md:text-3xl"
-                        >
-                            {{ order?.order_number }}
-                        </p>
+                        <div class="flex items-center justify-between gap-4">
+                            <!-- LEFT -->
+                            <div class="flex flex-col">
+                                <span
+                                    class="font-serif text-lg text-gray-600 md:text-xl"
+                                >
+                                    Numărul comenzii:
+                                </span>
+                                <span
+                                    class="text-rosegold-700 font-serif text-xl font-bold md:text-3xl"
+                                >
+                                    {{ order?.order_number }}
+                                </span>
+                            </div>
+
+                            <!-- RIGHT: STATUS -->
+                            <div
+                                :class="orderStatusUI.class"
+                                class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold lg:text-xl"
+                            >
+                                <component
+                                    :is="orderStatusUI.icon"
+                                    class="h-4 w-4 lg:h-7 lg:w-7"
+                                />
+                                {{ orderStatusUI.label }}
+                            </div>
+                        </div>
+
+                        <!-- DATE -->
+                        <span class="text-sm text-gray-500 lg:text-base">
+                            Plasată în data de
+                            {{ formatDateTime(order?.created_at) }}
+                        </span>
                     </div>
                     <div
                         class="mb-3 grid grid-cols-1 gap-3 sm:mb-6 sm:gap-6 xl:grid-cols-[3fr_2fr]"
@@ -405,6 +430,7 @@
                                                     </p>
                                                 </div>
                                             </div>
+
                                             <!--photos-->
                                             <div
                                                 v-if="
@@ -665,16 +691,17 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useFieldErrors } from '../utils/useFieldErrors.js'
+import {computed, onMounted, ref} from 'vue'
+import {useRoute, useRouter} from 'vue-router'
+import {useFieldErrors} from '../utils/useFieldErrors.js'
 import axiosClient from '../js/axios.js'
-import { useAppStore } from '../store/index.js'
-import { useToast } from '../utils/myToast.js'
+import {useAppStore} from '../store/index.js'
+import {useToast} from '../utils/myToast.js'
 import {
     BadgeCheck,
     Ban,
     CalendarDays,
+    CheckCircle2,
     ChevronLeft,
     ChevronRight,
     CircleCheckBig,
@@ -688,6 +715,7 @@ import {
     MapPin,
     MessageCircleQuestionMark,
     Package,
+    PackageOpen,
     Phone,
     RibbonIcon,
     Send,
@@ -695,7 +723,9 @@ import {
     SirenIcon,
     SparklesIcon,
     Truck,
+    XCircle,
 } from 'lucide-vue-next'
+import {formatDate, formatDateTime, formatPhone, money,} from '../utils/utils.js'
 
 const store = useAppStore()
 const route = useRoute()
@@ -783,46 +813,61 @@ const timeline = computed(() => {
     })
 })
 
-function formatDateTime(dateString) {
-    const d = new Date(dateString)
-
-    return new Intl.DateTimeFormat('ro-RO', {
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    }).format(d)
+const orderStatusConfig = {
+    pending: {
+        label: 'În așteptare',
+        description: 'Comandă plasată, plata în curs',
+        icon: Clock,
+        class: 'bg-amber-100 text-amber-700 border-amber-500',
+    },
+    processing: {
+        label: 'În procesare',
+        description: 'Comandă plătită, urmează a fi prelucrată',
+        icon: CreditCard,
+        class: 'bg-blue-100 text-blue-700 border-blue-500',
+    },
+    preparing: {
+        label: 'În prelucrare',
+        description: 'Comanda este în curs de pregătire',
+        icon: PackageOpen,
+        class: 'bg-indigo-100 text-indigo-700 border-indigo-500',
+    },
+    shipped: {
+        label: 'În tranzit',
+        description: 'Comanda a fost predată curierului',
+        icon: Truck,
+        class: 'bg-purple-100 text-purple-700 border-purple-500',
+    },
+    delivered: {
+        label: 'Livrată',
+        description: 'Comanda a fost livrată cu succes',
+        icon: CheckCircle2,
+        class: 'bg-green-100 text-green-700 border-green-500',
+    },
+    delivery_failed: {
+        label: 'Livrare eșuată',
+        description: 'Comanda nu a fost ridicată de destinatar',
+        icon: XCircle,
+        class: 'bg-red-100 text-red-700 border-red-500',
+    },
+    canceled: {
+        label: 'Anulată',
+        description: 'Comanda a fost anulată de client',
+        icon: Ban,
+        class: 'bg-gray-100 text-gray-700 border-gray-400',
+    },
 }
 
-function formatPhone(phone) {
-    if (!phone) return ''
+const orderStatusUI = computed(() => {
+    return (
+        orderStatusConfig[order.value?.status] ?? {
+            label: '-',
+            icon: null,
+            class: 'bg-gray-100 text-gray-700 border-gray-400',
+        }
+    )
+})
 
-    const clean = phone.replace(/[^\d+]/g, '')
-
-    if (clean.startsWith('+40') && clean.length === 12) {
-        return clean.replace(/^(\+40)(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4')
-    }
-
-    if (clean.startsWith('07') && clean.length === 10) {
-        return clean.replace(/^(07\d{2})(\d{3})(\d{3})$/, '$1 $2 $3')
-    }
-
-    return clean.replace(/(\d{3})(?=\d)/g, '$1 ')
-}
-
-function formatDate(dateString) {
-    if (!dateString) return '-'
-
-    const d = new Date(dateString)
-    if (Number.isNaN(d.getTime())) return '-'
-
-    return new Intl.DateTimeFormat('ro-RO', {
-        day: '2-digit',
-        month: 'long',
-        year: 'numeric',
-    }).format(d)
-}
 async function fetchOrder(orderId) {
     generalError.value = null
     loading.value = true
@@ -858,16 +903,6 @@ function openWhatsApp() {
     const phone = '40767754040'
     const message = encodeURIComponent('Bună! Am nevoie de ajutor!')
     window.open(`https://wa.me/${phone}?text=${message}`, '_blank')
-}
-
-function money(v) {
-    const n = Number(v || 0)
-
-    if (Number.isInteger(n)) {
-        return n.toString()
-    }
-
-    return n.toFixed(2).replace(/\.00$/, '')
 }
 
 const isAddonSelected = (value) => {

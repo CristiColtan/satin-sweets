@@ -32,7 +32,7 @@
                                     :key="item.id"
                                     :class="
                                         activeRouteName === item.routeName
-                                            ? 'bg-rosegold-700 text-white'
+                                            ? 'bg-rosegold-500 text-white'
                                             : 'text-gray-600 hover:bg-rose-100/30'
                                     "
                                     class="flex items-center justify-between gap-3 px-4 py-2"
@@ -93,17 +93,10 @@
 </template>
 
 <script setup>
-import {
-    ChevronRight,
-    Lock,
-    LogOut,
-    MapPin,
-    ShoppingBag,
-    User,
-} from 'lucide-vue-next'
-import { computed } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useAppStore } from '../store/index.js'
+import {ChevronRight, Lock, LogOut, MapPin, ShoppingBag, User,} from 'lucide-vue-next'
+import {computed} from 'vue'
+import {useRoute, useRouter} from 'vue-router'
+import {useAppStore} from '../store/index.js'
 
 const route = useRoute()
 const router = useRouter()

@@ -22,6 +22,15 @@ class OrderController extends Controller
         return response()->json($order);
     }
 
+    public function myOrders(Request $request)
+    {
+        $user = $request->user();
+        $perPage = 3;
+
+        $orders = Order::query()->where('created_by', $user->id)->with(['details', 'lastPayment'])->orderByDesc('created_at')->paginate($perPage);
+        return response()->json($orders);
+    }
+
     public function storeOne(Request $request)
     {
         $request->validate([

@@ -3,14 +3,14 @@
         <!--header-->
         <div class="mb-3 flex items-center justify-between">
             <p
-                class="font-serif text-2xl font-medium text-gray-900 sm:text-3xl"
+                class="font-serif text-2xl font-medium text-gray-900 sm:text-2xl"
             >
                 Informații cont
             </p>
 
             <template v-if="!isEditing">
                 <button
-                    class="hover:bg-rosegold-300 -translate-y-1 rounded-lg border border-gray-300 bg-gray-50 px-4 py-1"
+                    class="hover:bg-rosegold-300 rounded-lg border border-gray-300 bg-gray-50 px-4 py-1"
                     type="button"
                     @click="isEditing = true"
                 >
@@ -169,11 +169,11 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
-import { Mail, Phone, UserRound } from 'lucide-vue-next'
-import { useAppStore } from '../../store/index.js'
-import { useFieldErrors } from '../../utils/useFieldErrors.js'
-import { useToast } from '../../utils/myToast.js'
+import {computed, onMounted, reactive, ref} from 'vue'
+import {Mail, Phone, UserRound} from 'lucide-vue-next'
+import {useAppStore} from '../../store/index.js'
+import {useFieldErrors} from '../../utils/useFieldErrors.js'
+import {useToast} from '../../utils/myToast.js'
 import ErrorAlert from '../core/ErrorAlert.vue'
 
 const isEditing = ref(false)
