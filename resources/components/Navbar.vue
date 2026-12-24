@@ -158,8 +158,8 @@
 </template>
 
 <script setup>
-import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import {Disclosure, DisclosureButton, DisclosurePanel} from '@headlessui/vue'
+import {RouterLink, useRoute, useRouter} from 'vue-router'
 import {
     Bars3Icon,
     HeartIcon,
@@ -170,8 +170,8 @@ import {
 } from '@heroicons/vue/24/outline'
 
 import logo from '@/assets/logo4.png'
-import { useAppStore } from '../store/index.js'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import {useAppStore} from '../store/index.js'
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -182,10 +182,11 @@ const navigation = [
         name: 'Buchete de flori',
         to: { name: 'app.buchete-de-flori' },
     },
-    {
-        name: 'Tablouri personalizate',
-        to: { name: 'app.tablouri-personalizate' },
-    },
+    // ascuns până avem tablouri în magazin
+    // {
+    //     name: 'Tablouri personalizate',
+    //     to: { name: 'app.tablouri-personalizate' },
+    // },
 ]
 
 const favoritesCount = computed(() => store.favoritesCount)

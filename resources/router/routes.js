@@ -19,7 +19,7 @@ const OrderDetails = () => import('@/pages/OrderDetails.vue')
 const NotFound = () => import('@/pages/NotFound.vue')
 const AppLayout = () => import('@/components/AppLayout.vue')
 const BucheteDeFlori = () => import('@/pages/BucheteDeFlori.vue')
-const TablouriPersonalizate = () => import('@/pages/TablouriPersonalizate.vue')
+// const TablouriPersonalizate = () => import('@/pages/TablouriPersonalizate.vue')
 const AdminLayout = () => import('@/components/AdminLayout.vue')
 const AdminDashboard = () => import('@/pages/admin/AdminDashboard.vue')
 const AdminProducts = () => import('@/pages/admin/AdminProducts.vue')
@@ -80,11 +80,12 @@ export const routes = [
                 name: 'app.buchete-de-flori',
                 component: BucheteDeFlori,
             },
-            {
-                path: 'tablouri-personalizate',
-                name: 'app.tablouri-personalizate',
-                component: TablouriPersonalizate,
-            },
+            // ascuns până avem tablouri în magazin
+            // {
+            //     path: 'tablouri-personalizate',
+            //     name: 'app.tablouri-personalizate',
+            //     component: TablouriPersonalizate,
+            // },
             {
                 path: 'produs/:slug',
                 name: 'app.product',

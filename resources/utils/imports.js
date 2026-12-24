@@ -15,9 +15,10 @@ import {
 const benefits = [
     {
         icon: Truck,
-        title: 'Livrare Rapidă',
-        description: 'Livrăm în 24 de ore oriunde în țară',
-        details: 'Livrare gratuită pentru comenzi peste 265 RON.',
+        title: 'Livrare în toată țara',
+        description: 'Alegi data livrării, cu minimum 4 zile înainte',
+        details:
+            'Livrăm de luni până vineri. Livrare gratuită pentru comenzi de la 300 RON.',
     },
     {
         icon: Hourglass,

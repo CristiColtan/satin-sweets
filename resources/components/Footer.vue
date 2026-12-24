@@ -20,6 +20,7 @@
                     </RouterLink>
                 </div>
                 <div class="flex flex-col">
+                    <!-- ascuns până avem tablouri în magazin
                     <p class="font-serif text-2xl font-semibold text-white">
                         Tablouri personalizate
                     </p>
@@ -37,6 +38,7 @@
                     </RouterLink>
 
                     <br />
+                    -->
                     <p class="font-serif text-2xl font-semibold text-white">
                         Buchete de flori
                     </p>
@@ -133,6 +135,7 @@
                     </Transition>
                 </div>
 
+                <!-- ascuns până avem tablouri în magazin
                 <div>
                     <button
                         class="flex w-full items-center justify-between"
@@ -166,6 +169,7 @@
                         </div>
                     </Transition>
                 </div>
+                -->
 
                 <div>
                     <button
@@ -394,18 +398,12 @@
 </template>
 
 <script setup>
-import {
-    benefits,
-    contact_footer,
-    links_b_footer,
-    links_t_footer,
-    utils_footer,
-} from '../utils/imports.js'
+import {benefits, contact_footer, links_b_footer, utils_footer,} from '../utils/imports.js'
 import MyIcon from './core/MyIcon.vue'
 import ANPC from '../assets/ANPC.png'
 import ANPC_EU from '../assets/ANPC2.webp'
-import { reactive } from 'vue'
-import { ChevronDown, ChevronUp } from 'lucide-vue-next'
+import {reactive} from 'vue'
+import {ChevronDown, ChevronUp} from 'lucide-vue-next'
 
 const mobileOpen = reactive({
     utile: false,

@@ -1,8 +1,8 @@
 <script setup>
-import { useAppStore } from '../store/index.js'
-import { onMounted, ref } from 'vue'
-import { router } from '../router/index.js'
-import { useFieldErrors } from '../utils/useFieldErrors.js'
+import {useAppStore} from '../store/index.js'
+import {onMounted, ref} from 'vue'
+import {router} from '../router/index.js'
+import {useFieldErrors} from '../utils/useFieldErrors.js'
 import axiosClient from '../js/axios.js'
 import Subscribe from '../components/home-page/Subscribe.vue'
 import MyCarouselV2 from '../components/home-page/MyCarouselV2.vue'
@@ -75,7 +75,7 @@ async function fetchBouquetsCategory(bouquets, category_id, top_category_id) {
 }
 
 onMounted(() => {
-    fetchCartoons(cartoons)
+    // fetchCartoons(cartoons)
     fetchBouquetsCategory(bouquets, null, 1)
     fetchBouquetsCategory(bouquets_valentines, 7, null)
     fetchBouquetsCategory(bouquets_mom, 5, null)
@@ -96,6 +96,7 @@ const bouquets_mom = ref([])
                 <MyCarouselV2 />
                 <BenefitsSectionV2 />
                 <Banner1 :img="Slide1" to="/buchete-de-flori" />
+                <!-- ascuns până avem tablouri în magazin
                 <ProductSectionType1
                     :has-tablouri="true"
                     :products="cartoons"
@@ -104,6 +105,7 @@ const bouquets_mom = ref([])
                     link="/toamna"
                     title="Tablouri Cartoon"
                 />
+                -->
             </div>
         </div>
         <div
@@ -115,7 +117,7 @@ const bouquets_mom = ref([])
                     :has-tablouri="false"
                     :products="bouquets"
                     background=""
-                    description="Alege un buchet cu flori de toamnă – culori calde, texturi inspirate din natură. Comandă flori online cu livrare în 2–4 ore."
+                    description="Alege un buchet cu flori de toamnă – culori calde, texturi inspirate din natură. Comandă flori online cu livrare în minimum 4 zile."
                     link="/toamna"
                     title="Buchete din satin"
                 />

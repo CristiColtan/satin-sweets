@@ -27,14 +27,14 @@
 
 <script setup>
 import BenefitsModal from './BenefitsModal.vue'
-import { ref } from 'vue'
+import {ref} from 'vue'
 
 const benefits = [
     {
         icon: 'co-openstreetmap',
         title: 'Romania',
-        subtitle: '24h',
-        description: 'Livrare oriunde in tara in 24 de ore',
+        subtitle: 'Minimum 4 zile',
+        description: 'Livrare oriunde in tara in minimum 4 zile',
     },
     {
         icon: 'bi-hourglass-split',

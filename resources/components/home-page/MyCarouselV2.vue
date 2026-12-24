@@ -30,6 +30,7 @@
 
             <!-- BUTON STÂNGA -->
             <button
+                v-if="slides.length > 1"
                 aria-label="Imaginea anterioară"
                 class="text-foreground absolute top-1/2 left-4 -translate-y-1/2 bg-white/90 shadow-lg backdrop-blur-sm transition-all hover:scale-110 hover:bg-white"
                 style="
@@ -47,6 +48,7 @@
 
             <!-- BUTON DREAPTA -->
             <button
+                v-if="slides.length > 1"
                 aria-label="Imaginea următoare"
                 class="text-foreground absolute top-1/2 right-4 -translate-y-1/2 bg-white/90 shadow-lg backdrop-blur-sm transition-all hover:scale-110 hover:bg-white"
                 style="
@@ -63,7 +65,10 @@
             </button>
 
             <!-- INDICATORI -->
-            <div class="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
+            <div
+                v-if="slides.length > 1"
+                class="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2"
+            >
                 <button
                     v-for="(_, index) in slides"
                     :key="'dot-' + index"
@@ -87,14 +92,15 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue'
-import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import {onMounted, onUnmounted, ref} from 'vue'
+import {ChevronLeft, ChevronRight} from 'lucide-vue-next'
 
-import Slide1 from '../../assets/Slide1.png'
+// import Slide1 from '../../assets/Slide1.png'
 import Slide2 from '../../assets/Slide2.png'
 
 const slides = [
-    { img: Slide1, text: 'Tablouri Cartoon!' },
+    // ascuns până avem tablouri în magazin
+    // { img: Slide1, text: 'Tablouri Cartoon!' },
     { img: Slide2, text: 'Buchete din satin!' },
 ]
 
