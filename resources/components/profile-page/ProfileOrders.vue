@@ -11,6 +11,7 @@
         <Spinner
             v-if="loading"
             class="absolute top-0 right-0 bottom-0 left-0 flex items-center justify-center bg-white"
+            text="Se încarcă..."
         />
         <div v-else class="flex flex-col items-center space-y-3">
             <div
@@ -58,14 +59,36 @@
                     </div>
                 </div>
             </div>
+            <div
+                v-if="generalError"
+                class="flex flex-col items-center gap-2 py-2 text-center"
+            >
+                <p class="font-serif text-lg text-red-600">
+                    Nu am putut încărca comenzile.
+                </p>
+                <button
+                    class="flex rounded-lg border border-gray-300 bg-gray-50 px-3 py-1 hover:bg-gray-100"
+                    type="button"
+                    @click="retry"
+                >
+                    <span class="font-serif text-lg">Încearcă din nou</span>
+                </button>
+            </div>
+            <p
+                v-else-if="!orders.length"
+                class="py-2 font-serif text-lg text-gray-600"
+            >
+                Nu ai încă nicio comandă.
+            </p>
             <button
-                v-if="hasMore && !loadingMore"
+                v-else-if="hasMore"
                 :disabled="loadingMore"
-                class="flex rounded-lg border border-gray-300 bg-gray-50 px-3 py-1 hover:bg-gray-100"
+                class="flex rounded-lg border border-gray-300 bg-gray-50 px-3 py-1 hover:bg-gray-100 disabled:opacity-60"
+                type="button"
                 @click="loadMore"
             >
                 <span class="font-serif text-lg">{{
-                    loadingMore ? 'Se încarcă..' : 'Încarcă mai multe'
+                    loadingMore ? 'Se încarcă...' : 'Încarcă mai multe'
                 }}</span>
             </button>
         </div>
@@ -92,7 +115,7 @@ const lastPage = ref(1)
 
 const hasMore = computed(() => page.value < lastPage.value)
 
-const { formErrors, generalError, handleApiError } = useFieldErrors()
+const { generalError, handleApiError } = useFieldErrors()
 
 const orderStatusConfig = {
     pending: {
@@ -152,46 +175,40 @@ const getOrderStatusUI = (status) => {
 const redirectOrder = (orderId) => {
     router.push(`/orders/${orderId}`)
 }
-async function fetchOrders(reset = false) {
-    if (loading.value) return
 
-    if (reset) {
-        page.value = 1
-        orders.value = []
-    }
+async function fetchOrders(targetPage = 1) {
+    if (loading.value || loadingMore.value) return
+
+    const isFirstPage = targetPage === 1
+    const busy = isFirstPage ? loading : loadingMore
 
     generalError.value = null
-    loading.value = true
+    busy.value = true
     try {
-        const response = await axiosClient.get(`/my-orders`, {
-            params: { page: page.value },
+        const { data } = await axiosClient.get('/my-orders', {
+            params: { page: targetPage },
         })
-        orders.value.push(...response.data.data)
-        lastPage.value = response.data.last_page
+        orders.value = isFirstPage ? data.data : [...orders.value, ...data.data]
+        // pagina avansează doar după succes, ca să nu sărim comenzi la eroare
+        page.value = targetPage
+        lastPage.value = data.last_page
     } catch (err) {
         handleApiError(err)
         console.log(err)
     } finally {
-        loading.value = false
+        busy.value = false
     }
 }
 
-async function loadMore() {
-    if (!hasMore.value || loadingMore.value) return
-    loadingMore.value = true
+function loadMore() {
+    return fetchOrders(page.value + 1)
+}
 
-    try {
-        page.value++
-        await fetchOrders(false)
-    } catch (err) {
-        handleApiError(err)
-        console.log(err)
-    } finally {
-        loadingMore.value = false
-    }
+function retry() {
+    return fetchOrders(orders.value.length ? page.value + 1 : 1)
 }
 
 onMounted(() => {
-    fetchOrders(true)
+    fetchOrders()
 })
 </script>
