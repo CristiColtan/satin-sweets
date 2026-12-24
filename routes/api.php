@@ -4,6 +4,7 @@ use App\Http\Controllers\AddonController;
 use App\Http\Controllers\AddressController;
 use App\Http\Controllers\api\ProductController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CountryController;
@@ -24,6 +25,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'admin'])->group(function () {
     Route::apiResource('products', ProductController::class)->except(['show', 'index']);
+    Route::get('/admin/products', [ProductController::class, 'adminIndex']);
+    Route::get('/admin/products/{product}', [ProductController::class, 'adminShow']);
 
     Route::get('/categories', [CategoryController::class, 'index']);
     Route::get('/categories/parents', [CategoryController::class, 'getParentCategories']);
@@ -50,6 +53,9 @@ Route::get('/categories/children/{parentId}', [CategoryController::class, 'getCh
 
 Route::get('/countries/{code}/states', [CountryController::class, 'getStates']);
 
+Route::get('/accessory-prices', [AddonController::class, 'accessoryPrices']);
+
+Route::post('/cart/quote', [CartController::class, 'quote']);
 Route::post('/coupons/apply', [CouponController::class, 'apply']);
 
 Route::post('/upload/order-photo', [OrderController::class, 'storeOne']);

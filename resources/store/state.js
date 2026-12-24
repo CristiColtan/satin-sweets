@@ -24,7 +24,7 @@ export default () => ({
         items: [],
     },
     couponCode: null,
-    couponDiscount: 0,
+    cartQuote: null, // totalurile calculate de backend
 })
 
 function createTableState() {

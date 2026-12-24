@@ -1,5 +1,5 @@
 import axiosClient from '../js/axios.js'
-import { extractApiError } from '../utils/apiError.js'
+import {extractApiError} from '../utils/apiError.js'
 
 async function getUser(params) {
     const response = await axiosClient.get('/user', { params })
@@ -61,7 +61,7 @@ async function logout() {
         this.favorites = { loading: false, ids: [], items: [], error: null }
         this.cart = { items: [] }
         this.couponCode = null
-        this.couponDiscount = 0
+        this.cartQuote = null
         localStorage.removeItem('token')
         this.$reset()
     }
@@ -86,7 +86,7 @@ async function getProducts({
     sort_direction,
 } = {}) {
     this.products.loading = true
-    url = url || '/products'
+    url = url || '/admin/products'
 
     try {
         const response = await axiosClient.get(url, {
@@ -121,7 +121,7 @@ async function getProducts({
 
 async function getProduct(id) {
     try {
-        return axiosClient.get(`/products/${id}`)
+        return axiosClient.get(`/admin/products/${id}`)
     } catch (error) {
         console.error('Error fetching product:', error)
         throw error
@@ -465,6 +465,7 @@ function findCartItemIndex(cartItems, productId, addons) {
 
 function clearCart() {
     this.cart.items = []
+    this.cartQuote = null
     this.clearCoupon()
 }
 
@@ -498,6 +499,44 @@ async function addToCart({ product, quantity = 1, addons = {}, unitPrice }) {
     }
 }
 
+async function fetchCartQuote() {
+    const { data } = await axiosClient.post('/cart/quote', {
+        items: this.cart.items.map((item) => ({
+            product_id: item.product_id,
+            quantity: item.quantity,
+            addons: item.addons,
+        })),
+        coupon_code: this.couponCode,
+    })
+
+    return data
+}
+
+// actualizează prețurile din coș și întoarce ce s-a schimbat
+function applyCartQuote(quote, items) {
+    const changes = []
+
+    quote.items.forEach((line, i) => {
+        const item = items[i]
+        if (!item) return
+
+        item.unavailable = line.unavailable
+        if (line.unavailable) return
+
+        if (Number(item.unit_price) !== line.unit_price) {
+            changes.push({
+                title: line.title,
+                from: item.unit_price,
+                to: line.unit_price,
+            })
+            item.unit_price = line.unit_price
+        }
+    })
+    this.cartQuote = quote
+
+    return changes
+}
+
 async function applyCoupon(rawCode) {
     const subtotal = this.cartTotal
     const code = rawCode.trim().toUpperCase()
@@ -517,7 +556,6 @@ async function applyCoupon(rawCode) {
         })
 
         this.couponCode = res.data.couponCode
-        this.couponDiscount = res.data.couponDiscount
 
         return {
             success: true,
@@ -537,7 +575,6 @@ async function applyCoupon(rawCode) {
 
 function clearCoupon() {
     this.couponCode = null
-    this.couponDiscount = 0
 }
 
 async function toggleFavorite(product) {
@@ -655,4 +692,6 @@ export default {
     removeFromCart,
     applyCoupon,
     clearCoupon,
+    fetchCartQuote,
+    applyCartQuote,
 }

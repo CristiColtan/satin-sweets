@@ -11,11 +11,11 @@ class CouponController extends Controller
     {
         $data = $request->validate([
             'code' => 'required|string|max:50',
-            'subtotal' => 'required|int|min:0'
+            'subtotal' => 'required|numeric|min:0'
         ]);
 
         $code = strtoupper(trim($data['code']));
-        $subtotal = (int)$data['subtotal'];
+        $subtotal = (float)$data['subtotal'];
 
         $coupon = Coupon::where('code', $code)->first();
 
@@ -29,7 +29,7 @@ class CouponController extends Controller
         if ($subtotal < $coupon->min_subtotal) {
             return response()->json([
                 'success' => false,
-                'message' => "Pentru codul {$coupon->code} valoarea produselor trebuie să depășească {$coupon->min_subtotal} RON."
+                'message' => "Pentru codul {$coupon->code} valoarea produselor trebuie să fie de cel puțin {$coupon->min_subtotal} RON."
             ], 422);
         }
 

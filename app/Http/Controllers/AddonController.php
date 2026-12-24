@@ -6,6 +6,7 @@ use App\Http\Requests\AddonRequest;
 use App\Http\Resources\AddonListResource;
 use App\Http\Resources\AddonResource;
 use App\Models\Addon;
+use App\Services\CartPricing;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -15,6 +16,13 @@ use Meilisearch\Exceptions\ApiException;
 
 class AddonController extends Controller
 {
+    // prețurile accesoriilor din pagina produsului; null = indisponibil
+    public function accessoryPrices()
+    {
+        return collect(['ribbon', 'led', 'photo'])
+            ->mapWithKeys(fn($subType) => [$subType => CartPricing::accessory($subType)?->price]);
+    }
+
     public function index()
     {
         $perPage = (int)request('per_page', 10);

@@ -22,7 +22,22 @@
             <ErrorAlert :message="generalError" />
         </div>
 
-        <div class="mt-4 grid items-start gap-12 lg:grid-cols-2">
+        <div
+            v-if="notFound"
+            class="mt-16 flex flex-col items-center justify-center gap-2 pb-18 text-center md:pb-24"
+        >
+            <p class="font-serif text-xl sm:text-2xl">
+                Produsul nu mai este disponibil.
+            </p>
+            <RouterLink
+                class="font-serif text-lg text-gray-500 underline sm:text-xl"
+                to="/"
+            >
+                Click aici pentru a continua cumpărăturile!
+            </RouterLink>
+        </div>
+
+        <div v-else class="mt-4 grid items-start gap-12 lg:grid-cols-2">
             <!--left-->
             <div class="space-y-4">
                 <div
@@ -172,7 +187,7 @@
                         </div>
                         <div class="flex items-center gap-3">
                             <p class="font-serif text-xl font-semibold">
-                                +10 RON
+                                {{ accessoryLabel(accessoryPrices.ribbon) }}
                             </p>
                             <Check
                                 v-if="ribbonText.trim()"
@@ -183,8 +198,10 @@
 
                     <input
                         v-model="ribbonText"
+                        :disabled="accessoryPrices.ribbon == null"
                         :style="{ fontSize: '16px' }"
-                        class="focus:ring-rosegold-500 w-full rounded-lg border border-gray-300"
+                        class="focus:ring-rosegold-500 w-full rounded-lg border border-gray-300 disabled:opacity-60"
+                        maxlength="55"
                         placeholder="Scrie mesajul aici..."
                         type="text"
                     />
@@ -214,7 +231,7 @@
                         </div>
                         <div class="flex items-center gap-3">
                             <p class="font-serif text-xl font-semibold">
-                                +10 RON
+                                {{ glitterLabel }}
                             </p>
                             <Check
                                 v-if="selectedGlitterId"
@@ -281,7 +298,7 @@
                         </div>
                         <div class="flex items-center gap-3">
                             <p class="font-serif text-xl font-semibold">
-                                +10 RON
+                                {{ accessoryLabel(accessoryPrices.led) }}
                             </p>
                             <Check
                                 v-if="ledSelected"
@@ -297,8 +314,9 @@
                                     ? 'bg-rosegold-700'
                                     : 'bg-rosegold-500'
                             "
+                            :disabled="accessoryPrices.led == null"
                             :style="{ borderRadius: '10px' }"
-                            class="bg-rosegold-500 hover:bg-rosegold-700 border-2 px-2 py-1 text-white transition"
+                            class="bg-rosegold-500 hover:bg-rosegold-700 border-2 px-2 py-1 text-white transition disabled:opacity-60"
                             @click="ledSelected = !ledSelected"
                         >
                             <span class="text-lg">{{
@@ -330,7 +348,7 @@
                         </div>
                         <div class="flex items-center gap-3">
                             <p class="font-serif text-xl font-semibold">
-                                +10 RON
+                                {{ accessoryLabel(accessoryPrices.photo) }}
                             </p>
                             <Check
                                 v-if="photoSelected"
@@ -418,8 +436,9 @@
                                         ? 'bg-rosegold-700'
                                         : 'bg-rosegold-500'
                                 "
+                                :disabled="accessoryPrices.photo == null"
                                 :style="{ borderRadius: '10px' }"
-                                class="bg-rosegold-500 hover:bg-rosegold-700 translate-y-0.5 border-2 px-2 py-1 text-white transition"
+                                class="bg-rosegold-500 hover:bg-rosegold-700 translate-y-0.5 border-2 px-2 py-1 text-white transition disabled:opacity-60"
                                 @click="togglePhotos"
                             >
                                 <span class="text-lg">{{
@@ -467,26 +486,30 @@
                             <span
                                 class="text-right font-serif text-2xl font-bold md:text-3xl"
                             >
-                                {{ currentPrice }} RON
+                                {{ money(currentPrice) }} RON
                             </span>
                             <span
                                 v-if="oldPrice && oldPrice !== currentPrice"
                                 class="text-right font-serif text-xl text-gray-700 line-through md:text-2xl"
                             >
-                                {{ oldPrice }} RON
+                                {{ money(oldPrice) }} RON
                             </span>
                         </div>
                     </div>
                     <button
-                        :disabled="isUploading"
+                        :disabled="isUploading || !product?.published"
                         :style="{ borderRadius: '12px' }"
-                        class="bg-rosegold-500 hover:bg-rosegold-700 flex h-11 w-full items-center justify-center gap-2 font-medium text-white shadow-md transition"
+                        class="bg-rosegold-500 hover:bg-rosegold-700 flex h-11 w-full items-center justify-center gap-2 font-medium text-white shadow-md transition disabled:opacity-60"
                         @click="handleAddToCart"
                     >
                         <div class="flex items-center justify-center gap-2">
                             <ShoppingCart class="h-6 w-6" />
 
-                            <span class="text-lg">Adaugă în coș</span>
+                            <span class="text-lg">{{
+                                product && !product.published
+                                    ? 'Nepublicat'
+                                    : 'Adaugă în coș'
+                            }}</span>
                         </div>
                     </button>
                 </div>
@@ -494,6 +517,7 @@
         </div>
         <BenefitsSectionForProduct />
         <ProductTabs
+            v-if="!notFound"
             :loading-reviews="loadingReviews"
             :next-page-url="nextPageUrl"
             :product="product"
@@ -503,6 +527,7 @@
             @review-submitted="handleReviewSubmitted"
         />
         <SimilarProducts
+            v-if="!notFound"
             :has-tablouri="
                 product?.top_parent_categories?.[0]?.name === 'Tablou'
             "
@@ -513,39 +538,25 @@
 </template>
 
 <script setup>
-import {
-    computed,
-    nextTick,
-    onBeforeUnmount,
-    onMounted,
-    reactive,
-    ref,
-    watch,
-} from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch,} from 'vue'
+import {useRoute, useRouter} from 'vue-router'
 import axiosClient from '../js/axios.js'
 
-import {
-    Check,
-    ChevronLeft,
-    ChevronRight,
-    Heart,
-    ImageOff,
-    ShoppingCart,
-} from 'lucide-vue-next'
+import {Check, ChevronLeft, ChevronRight, Heart, ImageOff, ShoppingCart,} from 'lucide-vue-next'
 
 import 'swiper/css'
 import 'swiper/css/pagination'
 import ProductTabs from '../components/core/product-page/ProductTabs.vue'
 import BenefitsSectionForProduct from '../components/home-page/BenefitsSectionForProduct.vue'
 import SimilarProducts from '../components/core/product-page/SimilarProducts.vue'
-import { useFieldErrors } from '../utils/useFieldErrors.js'
+import {useFieldErrors} from '../utils/useFieldErrors.js'
 import ErrorAlert from '../components/core/ErrorAlert.vue'
-import { useAppStore } from '../store/index.js'
-import { slugify } from '../utils/utils.js'
+import {useAppStore} from '../store/index.js'
+import {money, slugify} from '../utils/utils.js'
 
 const route = useRoute()
 const product = ref(null)
+const notFound = ref(false)
 const store = useAppStore()
 const router = useRouter()
 
@@ -566,29 +577,46 @@ const selectedGlitterId = ref(null)
 const ledSelected = ref(false)
 const photoSelected = ref(false)
 const basePrice = ref(0)
-const currentPrice = computed(() => {
-    let price = Number(basePrice.value)
-    if (ribbonText.value.trim()) price += 10
-    if (selectedGlitterId.value) price += 10
-    if (ledSelected.value) price += 10
-    if (photoSelected.value && items.value.length > 0) {
-        price += items.value.length * 10
-    }
+const accessoryPrices = ref({}) // null = indisponibil
+const accessoryLabel = (price) =>
+    price == null ? 'Indisponibil' : `+${money(price)} RON`
+
+const selectedGlitter = computed(() =>
+    glitterAddons.value.find((g) => g.id === selectedGlitterId.value),
+)
+const glitterLabel = computed(() => {
+    if (selectedGlitter.value)
+        return accessoryLabel(selectedGlitter.value.price)
+    if (!glitterAddons.value.length) return 'Indisponibil'
+
+    const prices = glitterAddons.value.map((g) => Number(g.price))
+    const min = Math.min(...prices)
+    return min === Math.max(...prices)
+        ? accessoryLabel(min)
+        : `de la ${money(min)} RON`
+})
+
+const uploadedPhotos = computed(() =>
+    photoSelected.value ? items.value.filter((x) => x.status !== 'error') : [],
+)
+const addonsPrice = computed(() => {
+    const { ribbon, led, photo } = accessoryPrices.value
+    let price = Number(selectedGlitter.value?.price || 0)
+    if (ribbonText.value.trim()) price += Number(ribbon || 0)
+    if (ledSelected.value) price += Number(led || 0)
+    price += uploadedPhotos.value.length * Number(photo || 0)
 
     return price
 })
-const oldPrice = computed(() => {
-    if (!product.value?.discounted_price) return null
-    let price = Number(product.value?.price || 0)
-    if (ribbonText.value.trim()) price += 10
-    if (selectedGlitterId.value) price += 10
-    if (ledSelected.value) price += 10
-    if (photoSelected.value && items.value.length > 0) {
-        price += items.value.length * 10
-    }
+const withAddons = (price) =>
+    Math.round((Number(price) + addonsPrice.value) * 100) / 100
 
-    return price
-})
+const currentPrice = computed(() => withAddons(basePrice.value))
+const oldPrice = computed(() =>
+    product.value?.discounted_price
+        ? withAddons(product.value.price || 0)
+        : null,
+)
 const newImages = ref([])
 const similarProducts = ref([])
 
@@ -665,9 +693,14 @@ async function fetchReviews(productId, url = null) {
 async function fetchProduct(slug) {
     generalError.value = null
     formErrors.value = {}
+    notFound.value = false
 
     try {
-        const res = await axiosClient.get(`/product/${slug}`)
+        const [res, pricesRes] = await Promise.all([
+            axiosClient.get(`/product/${slug}`),
+            axiosClient.get('/accessory-prices'),
+        ])
+        accessoryPrices.value = pricesRes.data
         product.value = res.data.data
         basePrice.value =
             product.value?.discounted_price || product.value?.price || 0
@@ -675,7 +708,9 @@ async function fetchProduct(slug) {
         const glitterRes = await axiosClient.get(
             `/glitter-addons?type=glitters`,
         )
-        glitterAddons.value = glitterRes.data.data || []
+        glitterAddons.value = (glitterRes.data.data || []).filter(
+            (g) => g.is_active,
+        )
 
         await fetchReviews(product.value?.id)
 
@@ -692,6 +727,11 @@ async function fetchProduct(slug) {
         window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
         console.log('Eroare fetch produs: ', err)
+        if (err.response?.status === 404) {
+            product.value = null
+            notFound.value = true
+            return
+        }
         handleApiError(err)
     }
 }
@@ -875,7 +915,7 @@ const handleAddToCart = () => {
             glitterColor: glitter ? glitter.hex_code : null,
             led: ledSelected.value,
             photoSelected: photoSelected.value,
-            photoCount: items.value.length,
+            photoCount: photoUrls.length,
             photoUrls,
         },
         unitPrice: currentPrice.value,

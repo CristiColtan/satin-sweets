@@ -11,7 +11,7 @@ class FavoriteController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $products = $user->favorites()->with(['media', 'categories'])->get();
+        $products = $user->favorites()->published()->with(['media', 'categories'])->get();
         return response()->json([
             'ids' => $products->pluck('id'),
             'data' => ProductListResource::collection($products),

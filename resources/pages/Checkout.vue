@@ -1024,6 +1024,7 @@
                             <div
                                 class="flex flex-col self-start rounded-xl bg-[rgba(204,204,204,0.2)] p-3"
                             >
+                                <PriceChanges :changes="priceChanges" />
                                 <div class="flex w-full flex-col gap-2">
                                     <p
                                         class="line-clamp-3 font-serif text-[18px] font-medium text-gray-900 lg:text-2xl"
@@ -1039,7 +1040,7 @@
                                         <span
                                             class="font-serif text-[17px] font-semibold lg:text-xl"
                                         >
-                                            {{ store.cartTotal }} RON
+                                            {{ money(store.cartTotal) }} RON
                                         </span>
                                     </div>
                                     <div
@@ -1060,7 +1061,11 @@
                                             v-else
                                             class="font-serif text-[17px] font-semibold lg:text-xl"
                                         >
-                                            {{ transport }} RON
+                                            {{
+                                                transport === null
+                                                    ? '—'
+                                                    : `${money(transport)} RON`
+                                            }}
                                         </span>
                                     </div>
 
@@ -1079,7 +1084,7 @@
                                         <span
                                             class="font-serif text-[17px] font-semibold text-green-600 lg:text-xl"
                                         >
-                                            - {{ discount }} RON
+                                            - {{ money(discount) }} RON
                                         </span>
                                         <X
                                             class="h-4 w-4 cursor-pointer hover:text-gray-500 sm:h-5 sm:w-5"
@@ -1098,23 +1103,34 @@
                                         <span
                                             class="font-serif text-lg lg:text-xl"
                                         >
-                                            {{ total }} RON
+                                            {{
+                                                total === null
+                                                    ? '—'
+                                                    : `${money(total)} RON`
+                                            }}
                                         </span>
                                     </div>
 
                                     <button
-                                        class="bg-rosegold-700 hover:bg-rosegold-500 mt-3 w-full rounded-lg border border-gray-300 py-1 font-semibold text-white transition-colors"
+                                        :disabled="loading"
+                                        class="bg-rosegold-700 hover:bg-rosegold-500 mt-3 w-full rounded-lg border border-gray-300 py-1 font-semibold text-white transition-colors disabled:opacity-60"
                                         style="border-radius: 10px"
                                         @click="submitOrder"
                                     >
                                         <span
                                             class="font-serif text-lg lg:text-xl"
                                         >
-                                            Trimite comanda
+                                            {{
+                                                loading
+                                                    ? 'Se trimite...'
+                                                    : 'Trimite comanda'
+                                            }}
                                         </span>
                                     </button>
                                 </div>
-                                <ErrorAlert :message="generalError" />
+                                <ErrorAlert
+                                    :message="generalError || quoteError || ''"
+                                />
                             </div>
                         </div>
                     </div>
@@ -1134,19 +1150,26 @@ import axiosClient from '../js/axios.js'
 import {Building2, CreditCard, X} from 'lucide-vue-next'
 import MyCalendar from '../components/core/checkout-page/MyCalendar.vue'
 import ErrorAlert from '../components/core/ErrorAlert.vue'
+import PriceChanges from '../components/core/checkout-page/PriceChanges.vue'
 import {useToast} from '../utils/myToast.js'
-import {formatPhone} from '../utils/utils.js'
+import {useCartQuote} from '../utils/useCartQuote.js'
+import {formatPhone, money} from '../utils/utils.js'
 
 const router = useRouter()
 const store = useAppStore()
 const { showToast } = useToast()
 
 const cartItemsCount = computed(() => store.cartCount)
-const cartTotal = computed(() => store.cartTotal)
-const transport = computed(() => (cartTotal.value >= 300 ? 0 : 25))
-const discount = computed(() => store.discount)
-
-const total = computed(() => cartTotal.value + transport.value - discount.value)
+const {
+    transport,
+    discount,
+    total,
+    hasUnavailable,
+    priceChanges,
+    quoteError,
+    applyQuote,
+    refreshQuote,
+} = useCartQuote()
 
 onMounted(() => {
     if (!cartItemsCount || cartItemsCount.value === 0) {
@@ -1296,6 +1319,7 @@ function showCheckoutErrors() {
 }
 
 async function submitOrder() {
+    if (loading.value) return
     loading.value = true
     generalError.value = null
     formErrors.value = {}
@@ -1314,6 +1338,20 @@ async function submitOrder() {
 
     if (!delieveryDate.value) {
         generalError.value = 'Vă rugăm să selectați data livrării.'
+        loading.value = false
+        return
+    }
+
+    if (hasUnavailable.value) {
+        generalError.value =
+            'Un produs din coș nu mai este disponibil. Șterge-l din coș ca să poți continua.'
+        loading.value = false
+        return
+    }
+
+    // fără total nu știm ce sumă a văzut clientul
+    if (total.value === null) {
+        await refreshQuote()
         loading.value = false
         return
     }
@@ -1343,12 +1381,12 @@ async function submitOrder() {
         items: store.cart.items.map((item) => ({
             product_id: item.product.id,
             quantity: item.quantity,
-            unit_price: item.unit_price,
             addons: item.addons,
         })),
         delivery_date: new Date(delieveryDate.value).toISOString().slice(0, 10),
         payment_method: paymentMethod.value,
         coupon_code: store.couponCode ? store.couponCode : null,
+        expected_total: total.value,
         needs_invoice: needsInvoice.value,
         invoice_details,
         shipping: formData,
@@ -1373,6 +1411,9 @@ async function submitOrder() {
     } catch (err) {
         handleApiError(err)
         showCheckoutErrors()
+
+        const quote = err.response?.data?.quote
+        if (quote) applyQuote(quote)
     } finally {
         loading.value = false
     }

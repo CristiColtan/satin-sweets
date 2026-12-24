@@ -74,6 +74,11 @@ class Product extends Model
         return 'id';
     }
 
+    public function scopePublished($query)
+    {
+        return $query->where('published', true);
+    }
+
     public function scopeName($query, $value)
     {
         return $query->where('title', 'like', "%$value%");

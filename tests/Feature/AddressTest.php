@@ -119,6 +119,7 @@ class AddressTest extends TestCase
             'title' => 'Buchet test',
             'slug' => 'buchet-test',
             'price' => 100,
+            'published' => true,
         ]);
         $date = now()->addDays(5);
         while ($date->isWeekend()) $date->addDay();
@@ -127,6 +128,7 @@ class AddressTest extends TestCase
             'items' => [['product_id' => $product->id, 'quantity' => 1]],
             'delivery_date' => $date->toDateString(),
             'payment_method' => 'card',
+            'expected_total' => 125,
             'needs_invoice' => false,
             'shipping' => $this->address(),
             ...$overrides,

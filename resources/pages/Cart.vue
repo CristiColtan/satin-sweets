@@ -10,6 +10,10 @@
                             class="grid grid-cols-1 gap-3 sm:gap-6 xl:grid-cols-[3fr_1fr]"
                         >
                             <div class="flex flex-col gap-3">
+                                <PriceChanges
+                                    :changes="priceChanges"
+                                    class="!mb-0"
+                                />
                                 <div
                                     v-for="(product, i) in store.cart.items"
                                     :key="i"
@@ -142,21 +146,35 @@
                                                     v-if="product.quantity > 0"
                                                     class="font-serif text-sm text-gray-500 lg:text-lg"
                                                 >
-                                                    {{ product.unit_price }} RON
-                                                    / buc
+                                                    {{
+                                                        money(
+                                                            product.unit_price,
+                                                        )
+                                                    }}
+                                                    RON / buc
                                                 </span>
                                                 <span
                                                     class="text-rosegold-900 font-serif text-lg font-medium lg:text-2xl"
                                                 >
                                                     {{
-                                                        product.quantity *
-                                                        product.unit_price
+                                                        money(
+                                                            product.quantity *
+                                                                product.unit_price,
+                                                        )
                                                     }}
                                                     RON
                                                 </span>
                                             </div>
                                         </div>
                                     </div>
+
+                                    <p
+                                        v-if="product.unavailable"
+                                        class="mb-1 text-base text-red-600"
+                                    >
+                                        {{ product.unavailable }} Șterge-l din
+                                        coș ca să poți continua.
+                                    </p>
 
                                     <div
                                         v-if="hasAnyAddon(product.addons)"
@@ -279,7 +297,7 @@
                                             <span
                                                 class="font-serif text-[17px] font-semibold lg:text-xl"
                                             >
-                                                {{ store.cartTotal }} RON
+                                                {{ money(store.cartTotal) }} RON
                                             </span>
                                         </div>
                                         <div
@@ -300,7 +318,11 @@
                                                 v-else
                                                 class="font-serif text-[17px] font-semibold lg:text-xl"
                                             >
-                                                {{ transport }} RON
+                                                {{
+                                                    transport === null
+                                                        ? '—'
+                                                        : `${money(transport)} RON`
+                                                }}
                                             </span>
                                         </div>
 
@@ -319,7 +341,7 @@
                                             <span
                                                 class="font-serif text-[17px] font-semibold text-green-600 lg:text-xl"
                                             >
-                                                - {{ discount }} RON
+                                                - {{ money(discount) }} RON
                                             </span>
                                             <X
                                                 class="h-4 w-4 cursor-pointer hover:text-gray-500 sm:h-5 sm:w-5"
@@ -338,7 +360,11 @@
                                             <span
                                                 class="font-serif text-lg lg:text-xl"
                                             >
-                                                {{ total }} RON
+                                                {{
+                                                    total === null
+                                                        ? '—'
+                                                        : `${money(total)} RON`
+                                                }}
                                             </span>
                                         </div>
 
@@ -349,7 +375,12 @@
                                             >
                                                 (adaugă produse în valoare de
                                                 <span class="font-semibold"
-                                                    >{{ 300 - cartTotal }} RON
+                                                    >{{
+                                                        money(
+                                                            untilFreeTransport,
+                                                        )
+                                                    }}
+                                                    RON
                                                 </span>
                                                 pentru transport gratuit)
                                             </span>
@@ -403,6 +434,10 @@
                                     </div>
                                 </div>
                                 <ErrorAlert
+                                    v-if="quoteError"
+                                    :message="quoteError"
+                                />
+                                <ErrorAlert
                                     v-if="couponError"
                                     :message="couponError"
                                 />
@@ -433,7 +468,7 @@
 
 <script setup>
 import {useRouter} from 'vue-router'
-import {computed, ref, watch} from 'vue'
+import {computed, ref} from 'vue'
 import {useToast} from '../utils/myToast.js'
 import {useAppStore} from '../store/index.js'
 import {
@@ -450,6 +485,9 @@ import {
 } from 'lucide-vue-next'
 import CheckoutSteps from '../components/core/checkout-page/CheckoutSteps.vue'
 import ErrorAlert from '../components/core/ErrorAlert.vue'
+import PriceChanges from '../components/core/checkout-page/PriceChanges.vue'
+import {useCartQuote} from '../utils/useCartQuote.js'
+import {money} from '../utils/utils.js'
 
 const store = useAppStore()
 const router = useRouter()
@@ -459,11 +497,15 @@ const coupon = ref('')
 const couponError = ref(null)
 
 const cartItemsCount = computed(() => store.cartCount)
-const cartTotal = computed(() => store.cartTotal)
-const transport = computed(() => (cartTotal.value >= 300 ? 0 : 25))
-const discount = computed(() => store.discount)
-
-const total = computed(() => cartTotal.value + transport.value - discount.value)
+const {
+    transport,
+    discount,
+    total,
+    untilFreeTransport,
+    hasUnavailable,
+    priceChanges,
+    quoteError,
+} = useCartQuote()
 
 async function handleCoupon() {
     const res = await store.applyCoupon(coupon.value)
@@ -474,15 +516,6 @@ async function handleCoupon() {
     }
 }
 
-watch(
-    () => store.cartTotal,
-    async () => {
-        if (store.couponCode) {
-            await store.applyCoupon(store.couponCode)
-        }
-    },
-    { immediate: true },
-)
 function redirectHome() {
     router.push({ name: 'app.home' })
 }
@@ -496,6 +529,10 @@ const isAuthenticated = computed(() => {
     return !!token
 })
 function redirectNextStep() {
+    if (hasUnavailable.value) {
+        showToast('Șterge din coș produsele indisponibile.', 'error')
+        return
+    }
     if (!isAuthenticated.value) {
         showToast('După autentificare vei fi redirecționat înapoi.', 'info')
     }

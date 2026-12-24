@@ -37,7 +37,19 @@ class ProductController extends Controller
 
         return ProductListResource::collection($query);
     }*/
+    // magazin: doar produsele publicate
     public function index()
+    {
+        return $this->listProducts(true);
+    }
+
+    // administrare: toate produsele
+    public function adminIndex()
+    {
+        return $this->listProducts(false);
+    }
+
+    private function listProducts(bool $onlyPublished)
     {
         $perPage = (int)request('per_page', 10);
         $page = (int)request('page', 1);
@@ -49,6 +61,7 @@ class ProductController extends Controller
 
         if ($search === '') {
             $query = Product::query()
+                ->when($onlyPublished, fn($q) => $q->published())
                 ->with(['media', 'categories'])
                 ->orderBy($sortField, $sortDirection);
 
@@ -101,6 +114,7 @@ class ProductController extends Controller
         $total = $result->getEstimatedTotalHits();
 
         $products = Product::whereIn('id', $ids)
+            ->when($onlyPublished, fn($q) => $q->published())
             ->with('media')
             ->with('categories')
             ->get()
@@ -129,18 +143,28 @@ class ProductController extends Controller
 
     public function show($product)
     {
-        $product = Product::where('id', $product)->orWhere('slug', $product)->firstOrFail();
+        $product = Product::published()
+            ->where(fn($q) => $q->where('slug', $product)->when(ctype_digit((string)$product), fn($q) => $q->orWhere('id', $product)))
+            ->firstOrFail();
+        return new ProductResource($product);
+    }
+
+    public function adminShow(Product $product)
+    {
         return new ProductResource($product);
     }
 
     public function showSlug($slug)
     {
+        // administratorul poate previzualiza și produsele nepublicate
+        $isAdmin = (bool)auth('sanctum')->user()?->is_admin;
+
         $product = Product::with([
             'categories.parent.parent.parent',
             'media',
             'reviews.user',
             'reviews.reply.user',
-        ])->where('slug', $slug)->firstOrFail();
+        ])->when(!$isAdmin, fn($q) => $q->published())->where('slug', $slug)->firstOrFail();
         return new ProductResource($product);
     }
 
